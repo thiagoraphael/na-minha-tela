@@ -6,7 +6,7 @@ Versão 0.1, 11/11/2026. Itens marcados como **[pendente]** ainda não foram dec
 
 Transformar o app "Estante" do site pessoal (thiagoraphael.com.br/apps/estante/) num site próprio chamado **Na Minha Tela**, com identidade visual própria.
 
-O site gera imagens para stories e feed a partir da capa de um livro, jogo, série ou HQ. Ele tem só duas coisas: o app e um pedido de cafezinho via Pix. Não tem cadastro, anúncio nem servidor. A imagem é montada no aparelho da pessoa e nada é enviado para fora.
+O site gera imagens para stories e feed a partir da capa de um livro, jogo, série ou HQ. Ele tem só duas coisas: o app e um pedido de cafezinho via Pix. Não tem cadastro nem anúncio. A imagem é montada no aparelho da pessoa e nunca é enviada. O único servidor é um Worker que faz a busca opcional da obra (seção 6.8).
 
 ## 2. Stack
 
@@ -15,7 +15,7 @@ O site gera imagens para stories e feed a partir da capa de um livro, jogo, sér
 | Build | Node, sem dependências, gerando site estático (mesmo modelo do meu-site) |
 | Front-end | HTML, CSS e JS puros, módulos `.mjs` |
 | Renderização da imagem | Canvas 2D no navegador |
-| Hospedagem | Vercel, projeto separado do meu-site |
+| Hospedagem | Cloudflare Workers: `dist/` como assets estáticos e um Worker em `/api/*` (decidido em 29/11, saiu da Vercel) |
 | Fontes | Bricolage Grotesque e IBM Plex Mono (Google Fonts) |
 | Pix | BR Code + QR **[proposta: gerado no build como SVG estático]** |
 
@@ -99,11 +99,11 @@ na-minha-tela/
 
 ### 6.3 Entrada da capa
 
-Escolher arquivo, arrastar e soltar, ou colar com Ctrl+V.
+Escolher arquivo, arrastar e soltar, ou colar com Ctrl+V. Também dá para buscar a obra (6.8), mas a capa própria nunca deixa de existir: vale para edições e variantes.
 
 ### 6.4 Campos do modo Capa
 
-Status (Tô lendo, Tô jogando, Tô assistindo, Tô ouvindo, Terminei), título, autor/estúdio/criador, página atual e total (gera a porcentagem e a barra de progresso), nota.
+Status (Tô lendo, Tô jogando, Tô assistindo, Tô ouvindo, Terminei, Assisti ou Sem status; os dois últimos entraram em 20/12, e Sem status não desenha o selo), título, autor/estúdio/criador, página atual e total (gera a porcentagem e a barra de progresso), nota.
 
 ### 6.5 Aparência
 
@@ -111,11 +111,31 @@ Status (Tô lendo, Tô jogando, Tô assistindo, Tô ouvindo, Terminei), título,
 * **Fundo:** capa desfocada com intensidade ajustável, película e granulado.
 * **Capa:** sombra, inclinação e tamanho ajustável.
 * **Alinhamento:** Esquerda ou Centro (decidido em 11/11).
-* **Rodapé da imagem:** logo "na minha tela" + endereço do site, e @ do usuário.
+* **Rodapé da imagem:** "feito com naminhatela.com.br", sempre presente (desde 20/12 não dá mais para tirar, e o logo desenhado saiu), e o @ do usuário, opcional.
 
 ### 6.6 Saída
 
+No celular, quando a prévia sai da tela, uma barra fixa embaixo mostra a miniatura atualizada, o último aviso e o botão Baixar. Tocar na miniatura abre a prévia grande por cima, com Baixar PNG e Voltar a editar (20/12).
+
+
 Baixar, copiar para a área de transferência e compartilhar (Web Share API).
+
+### 6.8 Busca da obra (opcional)
+
+Decidida em 29/11. Fica acima do upload nos três modos e só aparece se o Worker responder. Desde 20/12 os resultados aparecem enquanto a pessoa digita (a partir de 3 letras, depois de uma pausa de 450 ms); Enter e o botão Buscar continuam funcionando. A lista usa a versão pequena de cada capa.
+
+| Tipo | Fonte | Chave |
+|---|---|---|
+| Livro | Open Library | Não |
+| Filme e série | TMDB (ao escolher, busca o diretor do filme, ou os criadores e o número de episódios da série) | `TMDB_TOKEN` |
+| Anime | Kitsu (título em inglês quando existe; estúdio e episódios; filmes de anime sem total). Era o AniList, que bloqueia os servidores da Cloudflare | Não |
+| Jogo | IGDB (só jogos principais, sem edições repetidas) | `TWITCH_CLIENT_ID` e `TWITCH_CLIENT_SECRET` |
+| Música | Deezer (trocou o MusicBrainz em 20/12, que vivia no limite de pedidos) | Não |
+
+* **Capa:** preenche título, autor e capa. Ajusta o status e a unidade de progresso ao tipo (livro → páginas, série e anime → episódios, jogo → horas, filme → "Assisti"), mas só troca um "Tô ..." por outro: Terminei, Assisti e Sem status ficam como a pessoa escolheu. Livros trazem o total de páginas quando a fonte sabe. "Usar a capa da busca" desliga sozinho quando a pessoa envia a própria capa, e aí a busca só troca os textos.
+* **Estante:** cada resultado escolhido entra como capa.
+* **Citação:** preenche a obra e a capa pequena.
+* Tipos sem chave somem da lista. O rodapé credita as fontes ligadas (o TMDB exige o aviso).
 
 ### 6.7 Café
 
@@ -124,10 +144,10 @@ Baixar, copiar para a área de transferência e compartilhar (Web Share API).
 
 ## 7. Regras de negócio
 
-1. Nenhuma imagem sai do aparelho. Não há upload, API ou armazenamento em servidor.
+1. Nenhuma imagem sai do aparelho. Não há upload nem armazenamento em servidor. A busca (6.8) é opcional e envia só o tipo e o texto buscado.
 2. Sem cadastro e sem anúncio.
 3. O modo Estante aceita no máximo 9 capas.
-4. Progresso = página atual ÷ total, arredondado, limitado a 0 a 100%.
+4. Progresso = página atual ÷ total, arredondado, limitado a 0 a 100%. Com só o total preenchido, sai "269 páginas", sem barra.
 5. No alinhamento centralizado, selo, título, autor, nota e rodapé vão para o centro. Capa e barra de progresso continuam com a largura total. Na Estante, a grade não muda, só cabeçalho e rodapé.
 6. A folha do café aparece só depois de um download, e só no celular. **[pendente: limitar a uma vez por sessão para não irritar]**
 7. Pix sem valor fixo: a pessoa digita o valor no app do banco. **[proposta]**
@@ -139,7 +159,9 @@ Baixar, copiar para a área de transferência e compartilhar (Web Share API).
 |---|---|
 | Portar a Estante em vez de reescrever | Preserva efeitos e fluxos que já funcionam |
 | Build Node sem dependências | Mesmo modelo do meu-site, deploy simples, nada para atualizar |
-| Projeto Vercel separado | Site com identidade e domínio próprios |
+| Cloudflare Workers no lugar da Vercel (29/11) | Mesmo lugar para o site, a busca e, mais tarde, o banco (D1) da parte social opcional |
+| Busca passando pelo Worker | As chaves ficam fora do navegador e a capa chega do mesmo domínio, então o canvas continua exportando (sem bloqueio de CORS) |
+| Repasse de capa só de hosts conhecidos | Evita que `/api/capa` vire um proxy aberto; cada redirecionamento é conferido |
 | Endereço antigo redireciona para o novo | Não quebra links já compartilhados; o redirect sai do meu-site (`vercel.json`) |
 | Pix com valor livre e QR gerado no build **[proposta]** | Payload fixo, QR vira SVG estático, zero JS extra. Se entrarem botões de valor, o QR passa a ser gerado no cliente com encoder próprio |
 | Botão "Pix copia e cola" | É o que a maioria usa no celular |

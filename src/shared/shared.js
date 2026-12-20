@@ -320,37 +320,3 @@ function bindRangeLabels(root) {
   });
 }
 
-// ---------- Assinatura: logo "na minha tela" (substitui o logo Th do meu-site) ----------
-// Moldura arredondada com o nome em minúsculas e o ponto amarelo, a partir de x, na linha de base y.
-// Com site, o endereço vem depois do logo. logoWidth() mede sem desenhar (pra alinhar à direita ou ao centro).
-function logoMetrics(ctx, size, site) {
-  ctx.font = `600 ${size}px ${FONTS.body}`;
-  const tw = ctx.measureText('na minha tela').width;
-  const padX = size * 0.62, dotR = size * 0.2, gap = size * 0.38;
-  const bw = padX + tw + gap + dotR * 2 + padX;
-  let sw = 0;
-  if (site) { ctx.font = `500 ${size}px ${FONTS.mono}`; sw = ctx.measureText(site).width; }
-  return { tw, padX, dotR, gap, bw, sw, sep: site ? size * 0.7 : 0 };
-}
-const logoWidth = (ctx, size, site = '') => { const m = logoMetrics(ctx, size, site); return m.bw + m.sep + m.sw; };
-function drawLogo(ctx, x, y, size, fg, site = '') {
-  const m = logoMetrics(ctx, size, site);
-  const h = size * 1.75, mid = y - size * 0.34; // meio da altura-x
-  ctx.lineWidth = Math.max(2, size * 0.1);
-  ctx.strokeStyle = fg;
-  roundRect(ctx, x, mid - h / 2, m.bw, h, h * 0.34);
-  ctx.stroke();
-  ctx.fillStyle = fg;
-  ctx.font = `600 ${size}px ${FONTS.body}`;
-  ctx.fillText('na minha tela', x + m.padX, y);
-  ctx.fillStyle = COR.sinal;
-  ctx.beginPath();
-  ctx.arc(x + m.padX + m.tw + m.gap + m.dotR, mid, m.dotR, 0, Math.PI * 2);
-  ctx.fill();
-  if (site) {
-    ctx.fillStyle = fg;
-    ctx.font = `500 ${size}px ${FONTS.mono}`;
-    ctx.fillText(site, x + m.bw + m.sep, y);
-  }
-  return m.bw + m.sep + m.sw;
-}
