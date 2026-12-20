@@ -20,7 +20,7 @@ const json = (data, status = 200, cache = 0) => new Response(JSON.stringify(data
 // A chave leva VERSAO_BUSCA: ao mudar o jeito de montar os resultados, troque a versão e o cache antigo
 // é ignorado na hora. O navegador não guarda a busca (o app já lembra o que veio enquanto a página está aberta),
 // senão uma correção só chegaria pra quem buscou antes depois de uma hora.
-const VERSAO_BUSCA = '2026-12-20d';
+const VERSAO_BUSCA = '2026-12-20e';
 const semCacheNoNavegador = (res) => {
   const out = new Response(res.body, res);
   out.headers.set('cache-control', 'no-store');

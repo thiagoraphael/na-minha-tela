@@ -135,25 +135,38 @@ test('busca: o navegador não guarda; a borda guarda com a versão na chave', as
   } finally { delete globalThis.caches; }
 });
 
-test('anime: AniList com título em inglês, estúdio e episódios', async () => {
-  let corpo;
-  globalThis.fetch = async (url, init) => { corpo = JSON.parse(init.body); return jsonRes({ data: { Page: { media: [
-    { title: { english: 'Demon Slayer: Kimetsu no Yaiba', romaji: 'Kimetsu no Yaiba' }, coverImage: { extraLarge: 'https://s4.anilist.co/a.jpg', medium: 'https://s4.anilist.co/a-m.jpg' }, startDate: { year: 2019 }, episodes: 26, studios: { nodes: [{ name: 'ufotable' }] } },
-    { title: { english: null, romaji: 'Sousou no Frieren' }, coverImage: { extraLarge: 'https://s4.anilist.co/b.jpg' }, startDate: {}, episodes: null, studios: { nodes: [] } },
-    { title: { english: 'Mugen Train' }, coverImage: { extraLarge: 'https://s4.anilist.co/c.jpg' }, startDate: {}, episodes: 1, format: 'MOVIE', studios: { nodes: [] } },
-  ] } } }); };
+test('anime: Kitsu com título em inglês, estúdio sem repetir, episódios e ordem por popularidade', async () => {
+  let pedido;
+  globalThis.fetch = async (url) => { pedido = new URL(String(url)); return jsonRes({
+    data: [
+      { id: '9', attributes: { titles: {}, canonicalTitle: 'Onigiri', posterImage: { original: 'https://media.kitsu.app/o.jpg' }, popularityRank: 3406, subtype: 'TV', episodeCount: 13 }, relationships: {} },
+      { id: '1', attributes: { titles: { en: 'Demon Slayer: Kimetsu no Yaiba' }, canonicalTitle: 'Kimetsu no Yaiba', posterImage: { original: 'https://media.kitsu.app/a.jpg', small: 'https://media.kitsu.app/a-s.jpg' }, startDate: '2019-04-06', subtype: 'TV', episodeCount: 26, popularityRank: 10 },
+        relationships: { animeProductions: { data: [{ id: 'p1' }, { id: 'p2' }, { id: 'p3' }] } } },
+      { id: '2', attributes: { titles: { en: 'Mugen Train' }, posterImage: { large: 'https://media.kitsu.app/b.jpg' }, subtype: 'movie', episodeCount: 1, popularityRank: 23 }, relationships: {} },
+      { id: '3', attributes: { titles: { en: 'Adulto' }, posterImage: { original: 'https://media.kitsu.app/c.jpg' }, nsfw: true, popularityRank: 1 }, relationships: {} },
+    ],
+    included: [
+      { type: 'animeProductions', id: 'p1', attributes: { role: 'studio' }, relationships: { producer: { data: { id: 'u' } } } },
+      { type: 'animeProductions', id: 'p2', attributes: { role: 'studio' }, relationships: { producer: { data: { id: 'u' } } } },
+      { type: 'animeProductions', id: 'p3', attributes: { role: 'licensor' }, relationships: { producer: { data: { id: 'x' } } } },
+      { type: 'producers', id: 'u', attributes: { name: 'ufotable' } },
+      { type: 'producers', id: 'x', attributes: { name: 'Aniplex' } },
+    ],
+  }); };
   const { resultados } = await (await call('/api/busca?tipo=anime&q=demon')).json();
-  assert.equal(corpo.variables.q, 'demon');
+  assert.equal(pedido.hostname, 'kitsu.app');
+  assert.equal(pedido.searchParams.get('filter[text]'), 'demon');
   assert.deepEqual(resultados.map((r) => [r.titulo, r.autor, r.ano, r.total]), [
     ['Demon Slayer: Kimetsu no Yaiba', 'ufotable', '2019', 26],
-    ['Sousou no Frieren', '', '', null],
     ['Mugen Train', '', '', null],
+    ['Onigiri', '', '', 13],
   ]);
-  assert.match(resultados[0].mini, /a-m\.jpg/);
+  assert.match(resultados[0].capa, /a.jpg/);
+  assert.match(resultados[0].mini, /a-s.jpg/);
 });
 
-test('anime: erro do GraphQL vira 502', async () => {
-  globalThis.fetch = async () => jsonRes({ errors: [{ message: 'Too Many Requests.' }] });
+test('anime: Kitsu fora do ar vira 502', async () => {
+  globalThis.fetch = async () => new Response('', { status: 500 });
   assert.equal((await call('/api/busca?tipo=anime&q=x')).status, 502);
 });
 

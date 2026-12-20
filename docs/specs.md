@@ -128,7 +128,7 @@ Decidida em 29/11. Fica acima do upload nos três modos e só aparece se o Worke
 |---|---|---|
 | Livro | Open Library | Não |
 | Filme e série | TMDB (ao escolher, busca o diretor do filme, ou os criadores e o número de episódios da série) | `TMDB_TOKEN` |
-| Anime | AniList (título em inglês quando existe; estúdio e episódios; filmes de anime sem total) | Não |
+| Anime | Kitsu (título em inglês quando existe; estúdio e episódios; filmes de anime sem total). Era o AniList, que bloqueia os servidores da Cloudflare | Não |
 | Jogo | IGDB (só jogos principais, sem edições repetidas) | `TWITCH_CLIENT_ID` e `TWITCH_CLIENT_SECRET` |
 | Música | Deezer (trocou o MusicBrainz em 20/12, que vivia no limite de pedidos) | Não |
 

@@ -1,14 +1,14 @@
 // Fontes da busca. Cada uma recebe o texto e devolve itens no mesmo formato:
 //   { titulo, autor, ano, capa (URL original, grande), mini (versão pequena pra lista), total (páginas ou episódios,
 //     quando a fonte sabe), ref (id na fonte, só quando DETALHES completa o item depois da escolha) }
-// Livros (Open Library), animes (AniList) e música (Deezer) não pedem chave. Filmes e séries precisam de TMDB_TOKEN; jogos, de
+// Livros (Open Library), animes (Kitsu) e música (Deezer) não pedem chave. Filmes e séries precisam de TMDB_TOKEN; jogos, de
 // TWITCH_CLIENT_ID e TWITCH_CLIENT_SECRET (IGDB). Sem a chave, o tipo some do app.
 
 // Identificação pedida pela Open Library.
 export const UA = 'NaMinhaTela/0.1 (+https://naminhatela.com.br)';
 
 // Hosts de onde o repasse aceita buscar capas. Começando com ponto: vale o domínio e qualquer subdomínio.
-export const CAPA_HOSTS = ['covers.openlibrary.org', '.archive.org', 'image.tmdb.org', 'images.igdb.com', '.dzcdn.net', '.anilist.co'];
+export const CAPA_HOSTS = ['covers.openlibrary.org', '.archive.org', 'image.tmdb.org', 'images.igdb.com', '.dzcdn.net', '.kitsu.app'];
 
 export function tiposLigados(env = {}) {
   const t = ['livro'];
@@ -143,27 +143,41 @@ async function jogo(q, env) {
   });
 }
 
-// ---------- Animes: AniList (GraphQL, sem chave) ----------
+// ---------- Animes: Kitsu (sem chave) ----------
+// Era o AniList, mas ele bloqueia os servidores da Cloudflare (403 "manually blocked", visto em 20/12).
 // Título em inglês quando existe (é como a maioria conhece aqui: "Demon Slayer"), senão o romaji.
-// Ordena por popularidade: a ordem "por semelhança" do AniList põe coisas obscuras na frente.
-const ANILIST = `query ($q: String) { Page(perPage: 15) { media(search: $q, type: ANIME, isAdult: false, sort: [POPULARITY_DESC]) {
-  title { romaji english } coverImage { extraLarge medium } startDate { year } episodes format studios(isMain: true) { nodes { name } } } } }`;
+// Reordena por popularidade: a ordem por semelhança do Kitsu põe coisas obscuras na frente.
 async function anime(q) {
-  const r = await getJson('https://graphql.anilist.co', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ query: ANILIST, variables: { q } }),
+  const u = new URL('https://kitsu.app/api/edge/anime');
+  u.search = new URLSearchParams({
+    'filter[text]': q,
+    'page[limit]': '15',
+    'fields[anime]': 'titles,canonicalTitle,posterImage,episodeCount,startDate,subtype,popularityRank,nsfw,animeProductions',
+    include: 'animeProductions.producer',
   });
-  if (r.errors?.length) throw new Error(`AniList: ${r.errors[0].message}`);
-  return (r.data?.Page?.media || []).filter((m) => m.coverImage?.extraLarge).map((m) => ({
-    titulo: m.title.english || m.title.romaji,
-    autor: (m.studios?.nodes || []).map((n) => n.name).slice(0, 2).join(', '),
-    ano: m.startDate?.year ? String(m.startDate.year) : '',
-    capa: m.coverImage.extraLarge,
-    mini: m.coverImage.medium || m.coverImage.extraLarge,
-    // Filme de anime vem como "1 episódio": sem total, a imagem não mostra isso.
-    total: m.format === 'MOVIE' ? null : m.episodes || null,
-  }));
+  const r = await getJson(u, { headers: { accept: 'application/vnd.api+json' } });
+  // Estúdio: anime → animeProductions (role "studio") → producer.
+  const inc = new Map((r.included || []).map((x) => [`${x.type}:${x.id}`, x]));
+  const estudios = (a) => (a.relationships?.animeProductions?.data || [])
+    .map((ref) => inc.get(`animeProductions:${ref.id}`))
+    .filter((ap) => ap?.attributes?.role === 'studio')
+    .map((ap) => inc.get(`producers:${ap.relationships?.producer?.data?.id}`)?.attributes?.name)
+    .filter(Boolean);
+  return (r.data || [])
+    .filter((a) => !a.attributes.nsfw && (a.attributes.posterImage?.original || a.attributes.posterImage?.large))
+    .sort((a, b) => (a.attributes.popularityRank ?? 1e9) - (b.attributes.popularityRank ?? 1e9))
+    .map((a) => {
+      const t = a.attributes;
+      return {
+        titulo: t.titles?.en || t.canonicalTitle,
+        autor: [...new Set(estudios(a))].slice(0, 2).join(', '),
+        ano: ano(t.startDate),
+        capa: t.posterImage.original || t.posterImage.large,
+        mini: t.posterImage.small || t.posterImage.large,
+        // Filme de anime vem como "1 episódio": sem total, a imagem não mostra isso.
+        total: t.subtype === 'movie' ? null : t.episodeCount || null,
+      };
+    });
 }
 
 // ---------- Música: Deezer (sem chave) ----------

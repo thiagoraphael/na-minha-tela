@@ -121,7 +121,7 @@ const busca = (() => {
     const nomes = [];
     if (lista.includes('livro')) nomes.push('Open Library');
     if (lista.includes('filme')) nomes.push('TMDB');
-    if (lista.includes('anime')) nomes.push('AniList');
+    if (lista.includes('anime')) nomes.push('Kitsu');
     if (lista.includes('jogo')) nomes.push('IGDB');
     if (lista.includes('musica')) nomes.push('Deezer');
     el.textContent = `Dados da busca: ${nomes.join(', ').replace(/, ([^,]*)$/, ' e $1')}.${lista.includes('filme') ? ' Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.' : ''}`;

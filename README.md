@@ -25,7 +25,7 @@ Para publicar a cada push, ligue o repositório em **Workers & Pages → Create 
 
 ### Chaves da busca (opcionais)
 
-Livros (Open Library), animes (AniList) e música (Deezer) funcionam sem chave. Os outros tipos só aparecem no app quando a chave existe:
+Livros (Open Library), animes (Kitsu) e música (Deezer) funcionam sem chave. Os outros tipos só aparecem no app quando a chave existe:
 
 | Tipo | Segredo | Onde conseguir |
 |---|---|---|
@@ -43,7 +43,7 @@ Dentro do Google Drive, a sincronização às vezes trava arquivos de `dist/` e 
 | `build.mjs` | Build estático: renderiza `src/index.mjs`, junta CSS/JS com hash e grava em `dist/` |
 | `src/index.mjs` | Página única |
 | `src/app/` | App: `view.mjs` (marcação), `app.js` (lógica e canvas), `busca.js` (busca opcional da obra) e `cafe.js` (Copiar Pix e folha do celular) |
-| `worker/` | Worker da Cloudflare: `index.js` (rotas `/api/tipos`, `/api/busca`, `/api/detalhe` e `/api/capa`) e `fontes.js` (Open Library, TMDB, AniList, IGDB e Deezer) |
+| `worker/` | Worker da Cloudflare: `index.js` (rotas `/api/tipos`, `/api/busca`, `/api/detalhe` e `/api/capa`) e `fontes.js` (Open Library, TMDB, Kitsu, IGDB e Deezer) |
 | `test/` | Testes do Worker com `fetch` simulado |
 | `wrangler.jsonc` | Configuração da Cloudflare |
 | `src/pix/` | `brcode.mjs` (payload EMV + CRC16) e `qr.mjs` (encoder QR → SVG), usados no build |
