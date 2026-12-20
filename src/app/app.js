@@ -17,7 +17,8 @@ if (form) {
   const MAX_CAPAS = 9; // regra 3
   const SITE = CONFIG.dominio || '';
 
-  const STATUS = { lendo: 'TÔ LENDO', jogando: 'TÔ JOGANDO', assistindo: 'TÔ ASSISTINDO', ouvindo: 'TÔ OUVINDO', terminei: 'TERMINEI' };
+  // "Sem status" não desenha o selo (a capa ganha o espaço dele).
+  const STATUS = { lendo: 'TÔ LENDO', jogando: 'TÔ JOGANDO', assistindo: 'TÔ ASSISTINDO', ouvindo: 'TÔ OUVINDO', terminei: 'TERMINEI', assisti: 'ASSISTI', nenhum: '' };
 
   // Temas: fundo, texto, selo, barra (accent), estrelas, trilho da barra, palavra destacada e espaço vazio.
   const THEMES = {
@@ -77,7 +78,7 @@ if (form) {
   const DRAFT = 'estante:draft';
   const TEXTS = ['desfoque', 'pelicula', 'grao', 'tam_capa', 'borda', 'cor_borda', 'cor_fundo', 'cor_destaque','status', 'titulo', 'autor', 'unidade', 'atual', 'total', 'nota', 'e_titulo', 'e_sub', 'q_texto', 'q_autor', 'q_obra', 'arroba'];
   const RADIOS = ['modo', 'formato', 'tema', 'e_proporcao', 'e_recorte', 'fundo_tipo', 'alinhar', 'borda_cor'];
-  const CHECKS = { e_rank: false, assinatura: true, sombra: true, inclinar: false };
+  const CHECKS = { e_rank: false, sombra: true, inclinar: false };
   function loadDraft() {
     const d = store.get(DRAFT, null);
     if (!d) return;
@@ -163,25 +164,29 @@ if (form) {
     }
   }
 
-  // Rodapé: @ e logo (com o endereço, quando houver). À esquerda: @ num canto e logo no outro. Ao centro: os dois juntos.
+  // Rodapé: @ (opcional) e a assinatura "feito com naminhatela.com.br", que sempre sai (decidido em 20/12).
+  // À esquerda: @ num canto e assinatura no outro. Ao centro: os dois juntos. Se não couberem, a letra diminui.
+  const ASSINATURA = `feito com ${SITE || 'na minha tela'}`;
   function footer(H, P, bottom, t) {
     const at = val('arroba');
-    const sig = checked('assinatura');
-    if (!at && !sig) return;
-    const size = 28, y = H - bottom + 10;
-    ctx.font = font('mono', size);
     const atTxt = at ? (at.startsWith('@') ? at : `@${at}`) : '';
-    const atW = atTxt ? ctx.measureText(atTxt).width : 0;
-    const lw = sig ? logoWidth(ctx, size, SITE) : 0;
+    const y = H - bottom + 10;
+    let size = 28, atW, sw, gap;
+    for (; size >= 18; size -= 2) {
+      ctx.font = font('mono', size);
+      atW = atTxt ? ctx.measureText(atTxt).width : 0;
+      sw = ctx.measureText(ASSINATURA).width;
+      gap = atTxt ? size * 1.2 : 0;
+      if (atW + gap + sw <= W - P * 2) break;
+    }
     ctx.fillStyle = t.fg;
     if (centered()) {
-      const gap = atTxt && sig ? size * 1.2 : 0;
-      let x = (W - (atW + gap + lw)) / 2;
-      if (atTxt) { ctx.font = font('mono', size); ctx.fillStyle = t.fg; ctx.fillText(atTxt, x, y); x += atW + gap; }
-      if (sig) drawLogo(ctx, x, y, size, t.fg, SITE);
+      let x = (W - (atW + gap + sw)) / 2;
+      if (atTxt) { ctx.fillText(atTxt, x, y); x += atW + gap; }
+      ctx.fillText(ASSINATURA, x, y);
     } else {
       if (atTxt) ctx.fillText(atTxt, P, y);
-      if (sig) drawLogo(ctx, W - P - lw, y, size, t.fg, SITE);
+      ctx.fillText(ASSINATURA, W - P - sw, y);
     }
   }
 
@@ -238,7 +243,6 @@ if (form) {
 
   // Margens: o story deixa espaço pra barra de perfil e pra caixa de resposta do Instagram.
   const frame = () => (radioValue('formato', form) === 'feed' ? { H: 1350, P: 80, top: 96, bottom: 96 } : { H: 1920, P: 88, top: 230, bottom: 250 });
-  const hasFooter = () => !!val('arroba') || checked('assinatura');
 
   // Unidades de progresso: [singular, plural, rótulo do campo "atual", rótulo do total, exemplos].
   const UNIDADE = {
@@ -280,13 +284,16 @@ if (form) {
       const [s1, s2] = UNIDADE[un] || UNIDADE.paginas;
       const nome = (n) => (n === 1 ? s1 : s2);
       if (!total) prog = { txt: `${atual} ${nome(atual)}`, pct: null };
+      // Só o total (comum logo depois da busca): "269 páginas", sem barra zerada.
+      else if (!val('atual')) prog = { txt: `${total} ${nome(total)}`, pct: null };
       else {
         const pct = clampPct((atual / total) * 100);
         prog = { txt: `${s1[0].toUpperCase()}${s1.slice(1)} ${atual} de ${total} · ${pct}%`, pct };
       }
     }
-    return { label: STATUS[val('status')] || STATUS.lendo, titulo: val('titulo'), autor: val('autor'), prog, nota: Math.max(0, Math.min(5, Number(val('nota')) || 0)) };
+    return { label: STATUS[val('status')] ?? STATUS.lendo, titulo: val('titulo'), autor: val('autor'), prog, nota: Math.max(0, Math.min(5, Number(val('nota')) || 0)) };
   }
+  const descCapa = (d) => `${d.label ? `${d.label}: ` : ''}${d.titulo || 'sem título'}${d.autor ? `, de ${d.autor}` : ''}`;
   const coverScale = () => Number(val('tam_capa') || 100) / 100;
 
   // Feed 4:5: capa à esquerda, texto à direita.
@@ -294,7 +301,7 @@ if (form) {
     const { H, P, top, bottom } = f;
     const d = capaData();
     const FR = border(14);
-    const footerH = hasFooter() ? 60 : 0;
+    const footerH = 60;
     const colGap = 56;
     const coverW = Math.round((W - P * 2) * 0.46);
     const textX = P + coverW + colGap, textW = W - P - textX;
@@ -308,7 +315,7 @@ if (form) {
 
     // Coluna de texto centralizada na altura da capa.
     const blocks = [];
-    blocks.push({ h: 32 * 2 + 30, draw: (y) => chip(d.label, textX, y, 32, t, textW) });
+    if (d.label) blocks.push({ h: 32 * 2 + 30, draw: (y) => chip(d.label, textX, y, 32, t, textW) });
     let ts = 76;
     ctx.font = font('display', ts);
     let tl = d.titulo ? wrapLines(ctx, d.titulo, textW) : [];
@@ -325,7 +332,7 @@ if (form) {
     let y = top + Math.max(0, (areaH - total) / 2);
     for (const b of blocks) { b.draw(y); y += b.h; }
     footer(H, P, bottom - 40, t);
-    return `${d.label}: ${d.titulo || 'sem título'}${d.autor ? `, de ${d.autor}` : ''}`;
+    return descCapa(d);
   }
 
   function drawCapa(f, t) {
@@ -335,7 +342,7 @@ if (form) {
     const FR = border(18);
     const maxW = W - P * 2;
     let y = top;
-    y += chip(d.label, P, y, 44, t, maxW) + 56;
+    if (d.label) y += chip(d.label, P, y, 44, t, maxW) + 56;
 
     // Blocos de baixo (medidos antes, pra capa ocupar o que sobra).
     const titleSize = 92;
@@ -349,7 +356,7 @@ if (form) {
     if (autor) below += 40 + gap;
     if (d.prog) below += 34 + (d.prog.pct != null ? 18 + barH : 0) + gap;
     if (d.nota > 0) below += 60 + gap;
-    const footerH = hasFooter() ? 60 : 0;
+    const footerH = 60;
     const coverBox = Math.max(200, H - bottom - footerH - y - below - 46);
 
     // Capa (ou espaço reservado) centralizada. O tamanho encolhe a capa no espaço dela, sem mexer no texto.
@@ -381,7 +388,7 @@ if (form) {
     }
     if (d.nota > 0) rating(d.nota, P, y, 29, t, maxW, 34);
     footer(H, P, bottom - 40, t);
-    return `${d.label}: ${d.titulo || 'sem título'}${d.autor ? `, de ${d.autor}` : ''}`;
+    return descCapa(d);
   }
 
   // Proporção das células da estante: 2:3 (livro, jogo, filme) ou 1:1 (capa de disco).
@@ -410,7 +417,7 @@ if (form) {
     fillAligned(title, P, y + size * 0.82, maxW);
     y += size + (feed ? 36 : 56);
 
-    const footerH = hasFooter() ? 70 : 0;
+    const footerH = 70;
     const areaW = maxW, areaH = H - bottom - footerH - y;
     const list = state.capas;
     const n = Math.max(list.length, 1);
@@ -487,7 +494,7 @@ if (form) {
     const text = val('q_texto') || 'Escreva a [[frase]] que ficou na sua cabeça.';
     const autor = val('q_autor'), obra = val('q_obra');
     const qc = state.qCapa;
-    const footerH = hasFooter() ? 70 : 0;
+    const footerH = 70;
     const metaH = autor || obra || qc ? (qc ? (feed ? 200 : 260) : 110) : 0;
     const markSize = feed ? 260 : 340;
     const availH = H - top - bottom - footerH - metaH - markSize * 0.55 - (feed ? 40 : 70);
@@ -555,17 +562,22 @@ if (form) {
     const desc = mode === 'estante' ? drawEstante(f, t) : mode === 'citacao' ? drawCitacao(f, t) : drawCapa(f, t);
     applyGrain(ctx, W, f.H, Number(val('grao')));
     canvas.setAttribute('aria-label', `Prévia do ${f.H > 1500 ? 'story' : 'post'}. ${desc}`);
+    mirror();
     saveDraft();
   }
   const render = scheduler(draw);
 
   // ---------- Imagens ----------
-  async function addImage(file) {
-    const img = await fileToImage(file);
-    return { img, pal: extractPalette(img, 5, { max: 64 }) };
-  }
+  const withPalette = (img) => ({ img, pal: extractPalette(img, 5, { max: 64 }) });
+  const addImage = async (file) => withPalette(await fileToImage(file));
   bindDrop($('[data-drop="capa"]'), async ([file]) => {
-    try { const r = await addImage(file); state.capa = r.img; state.capaPal = r.pal; render(); say(status, 'Capa carregada.'); }
+    try {
+      const r = await addImage(file);
+      state.capa = r.img; state.capaPal = r.pal;
+      // Quem envia a própria capa (edição, variante) quer mantê-la: a próxima busca só troca os textos.
+      if (form.elements.busca_capa) form.elements.busca_capa.checked = false;
+      render(); say(status, 'Capa carregada.');
+    }
     catch (e) { say(status, e.message, 5000); }
   }, { paste: false });
 
@@ -612,6 +624,39 @@ if (form) {
   }, { paste: false });
   clearQ.addEventListener('click', () => { state.qCapa = null; clearQ.hidden = true; render(); });
 
+  // ---------- Busca da obra (opcional, busca.js) ----------
+  // Status e unidade de progresso que combinam com cada tipo. "Terminei" não é trocado.
+  // Filme vem como "Assisti" (quase sempre a pessoa posta depois da sessão).
+  const COMO = { livro: ['lendo', 'paginas'], filme: ['assisti', 'nenhum'], serie: ['assistindo', 'episodios'], anime: ['assistindo', 'episodios'], jogo: ['jogando', 'horas'], musica: ['ouvindo', 'nenhum'] };
+  // Só troca um "Tô ..." por outro: Terminei, Assisti e Sem status foram escolha da pessoa.
+  const EM_ANDAMENTO = ['lendo', 'jogando', 'assistindo', 'ouvindo'];
+  const setVal = (n, v) => { if (form.elements[n]) form.elements[n].value = v; };
+  const fromSearch = async (it) => withPalette(await busca.capaImagem(it.capa));
+  busca.bind($('[data-busca="capa"]'), { status, onPick: async (it, tipo) => {
+    setVal('titulo', it.titulo.slice(0, 80));
+    setVal('autor', (it.autor || '').slice(0, 60));
+    const [st, un] = COMO[tipo] || [];
+    if (st && EM_ANDAMENTO.includes(val('status'))) setVal('status', st);
+    if (un && un !== val('unidade')) { setVal('unidade', un); setVal('atual', ''); }
+    setVal('total', it.total || '');
+    render();
+    if (checked('busca_capa') && it.capa) { const r = await fromSearch(it); state.capa = r.img; state.capaPal = r.pal; render(); }
+    say(status, `Pronto: ${it.titulo}.`);
+  } });
+  busca.bind($('[data-busca="capas"]'), { status, onPick: async (it) => {
+    if (state.capas.length >= MAX_CAPAS) { say(status, 'A estante já tem 9 capas. Remova uma pra trocar.', 4000); return; }
+    state.capas.push(await fromSearch(it));
+    renderThumbs(); render();
+    say(status, `${it.titulo} entrou na estante (${state.capas.length} de ${MAX_CAPAS}).`);
+  } });
+  busca.bind($('[data-busca="q_capa"]'), { status, onPick: async (it) => {
+    setVal('q_obra', it.titulo.slice(0, 60));
+    render();
+    if (it.capa) { state.qCapa = await fromSearch(it); clearQ.hidden = false; render(); }
+    say(status, `Pronto: ${it.titulo}.`);
+  } });
+  busca.creditos($('[data-creditos]'));
+
   // Colar (Ctrl+V) vai pro modo aberto.
   document.addEventListener('paste', async (e) => {
     if (e.target.closest && e.target.closest('input:not([type="file"]), textarea')) return;
@@ -637,6 +682,46 @@ if (form) {
     before: async () => { await fontsReady(); draw(); },
     onDownload: () => cafe.afterDownload(),
   });
+
+  // ---------- Celular: barra com a miniatura da prévia ----------
+  // No celular a prévia fica no topo e some quando a pessoa desce pelos controles. A barra fixa embaixo
+  // mostra uma cópia pequena (atualizada a cada desenho), o último aviso e o Baixar. Tocar na miniatura
+  // abre a prévia grande por cima, sem perder o lugar na página.
+  const dock = $('[data-dock]'), dockCv = $('[data-dock-canvas]'), dockMsg = $('[data-dock-status]');
+  const peek = $('[data-peek]'), peekCv = $('[data-peek-canvas]');
+  const mobile = matchMedia('(max-width: 1023px)');
+  let stageIn = true, controlsIn = false;
+  function copyTo(cv, w) {
+    const h = Math.round((w * canvas.height) / canvas.width);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    cv.getContext('2d').drawImage(canvas, 0, 0, w, h);
+  }
+  function mirror() {
+    if (!dock || !peek) return;
+    if (!dock.hidden) copyTo(dockCv, 180);
+    if (peek.open) { copyTo(peekCv, canvas.width); peekCv.setAttribute('aria-label', canvas.getAttribute('aria-label')); }
+  }
+  function syncDock() {
+    const show = mobile.matches && !stageIn && controlsIn && !peek.open;
+    if (dock.hidden !== show) return;
+    dock.hidden = !show;
+    if (show) mirror();
+  }
+  if (dock && peek && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => { stageIn = e.isIntersecting; syncDock(); }, { threshold: 0.2 }).observe($('.tool__stage'));
+    new IntersectionObserver(([e]) => { controlsIn = e.isIntersecting; syncDock(); }).observe($('.tool__controls'));
+    mobile.addEventListener?.('change', syncDock);
+    // O aviso da prévia (fora da tela) aparece na barra também.
+    new MutationObserver(() => { dockMsg.textContent = status.textContent || 'Toque na miniatura pra ver maior.'; }).observe(status, { childList: true, characterData: true, subtree: true });
+    const baixar = () => $('[data-download]').click();
+    $('[data-dock-open]').addEventListener('click', () => { peek.showModal(); mirror(); syncDock(); });
+    $('[data-dock-download]').addEventListener('click', baixar);
+    $('[data-peek-close]').addEventListener('click', () => peek.close());
+    // Fecha antes de baixar: a folha do café (outro dialog) pode subir logo depois.
+    $('[data-peek-download]').addEventListener('click', () => { peek.close(); baixar(); });
+    peek.addEventListener('click', (e) => { if (e.target === peek) peek.close(); });
+    peek.addEventListener('close', syncDock);
+  }
 
   loadDraft();
   bindRangeLabels(form);

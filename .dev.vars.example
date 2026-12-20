@@ -1,0 +1,6 @@
+# Copie para .dev.vars (fica fora do git) e preencha o que tiver. Tudo é opcional.
+# Filmes e séries: token de leitura da API (v4) em https://www.themoviedb.org/settings/api
+TMDB_TOKEN=
+# Jogos (IGDB): app em https://dev.twitch.tv/console/apps
+TWITCH_CLIENT_ID=
+TWITCH_CLIENT_SECRET=

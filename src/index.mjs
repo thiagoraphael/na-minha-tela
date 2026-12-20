@@ -48,7 +48,7 @@ const CafeSheet = (pix) => html`<dialog class="sheet" data-cafe-sheet aria-label
 </dialog>`;
 
 const PASSOS = [
-  ['Escolha a capa', 'Escolha o arquivo, arraste para a área ou cole com Ctrl+V. Dá para fazer de uma capa, de uma estante com até 9 ou de uma citação.'],
+  ['Busque a obra ou envie a capa', 'Busque pelo nome ou use a sua própria capa: escolha o arquivo, arraste ou cole com Ctrl+V. Dá para fazer de uma capa, de uma estante com até 9 ou de uma citação.'],
   ['Ajuste do seu jeito', 'Status, progresso, nota, cores, alinhamento e efeitos. A prévia muda na hora.'],
   ['Baixe e poste', 'Story ou feed. Baixe, copie ou compartilhe direto do celular.'],
 ];
@@ -60,7 +60,7 @@ export default function page({ assets, pix }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Na Minha Tela</title>
-<meta name="description" content="Monte stories e posts com a capa do livro, jogo, série ou HQ do momento. A imagem é feita no seu aparelho e nada é enviado.">
+<meta name="description" content="Monte stories e posts com a capa do livro, jogo, série ou HQ do momento. A imagem é feita no seu aparelho e nunca é enviada.">
 <meta name="theme-color" content="#0E0F1A">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -77,7 +77,7 @@ export default function page({ assets, pix }) {
 <main>
   <div class="wrap">
     <h1 class="page-title">Mostra o que tá <em>na sua tela</em>.</h1>
-    <p class="page-lede">Monte stories e posts com a capa do livro, jogo, série ou HQ do momento. A imagem é feita no seu aparelho e nada é enviado.</p>
+    <p class="page-lede">Monte stories e posts com a capa do livro, jogo, série ou HQ do momento. A imagem é feita no seu aparelho e nunca é enviada.</p>
     ${app()}
   </div>
 
@@ -93,6 +93,7 @@ export default function page({ assets, pix }) {
 <footer class="site-footer wrap">
   <p>Tudo é feito no seu navegador. A imagem nunca sai do seu aparelho.</p>
   <p>Sem cadastro e sem anúncio.</p>
+  <p data-creditos hidden></p>
   <p class="credit">Desenvolvido por <a href="https://www.thiagoraphael.com.br/">${raw(LOGO_TR)}<span>Thiago Raphael</span></a></p>
 </footer>
 ${pix ? CafeSheet(pix) : ''}

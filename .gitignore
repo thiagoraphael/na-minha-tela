@@ -4,3 +4,5 @@ node_modules/
 .DS_Store
 # código de origem da Estante (repo meu-site), só para consulta
 docs/meu-site/
+.wrangler/
+.dev.vars

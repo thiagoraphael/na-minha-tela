@@ -41,7 +41,27 @@ export function Drop({ name = 'arquivo', title = 'Escolher imagem', hint = 'Ou a
   </div>`;
 }
 
-/** Prévia + ações (baixar / copiar / compartilhar) + status. Copiar e compartilhar só aparecem se o navegador suportar. */
+/** Busca opcional da obra (src/app/busca.js). Fica escondida até o servidor confirmar quais tipos estão ligados. */
+const TIPOS_BUSCA = [
+  { value: 'livro', label: 'Livro' }, { value: 'filme', label: 'Filme' }, { value: 'serie', label: 'Série' },
+  { value: 'anime', label: 'Anime' }, { value: 'jogo', label: 'Jogo' }, { value: 'musica', label: 'Música' }];
+export function Busca({ name, title = 'Buscar a obra', hint = '', extra = '' }) {
+  const id = nextId(name);
+  return html`<div class="busca" data-busca="${name}" role="search" aria-labelledby="${id}" hidden>
+    <span class="busca__title" id="${id}">${title}</span>
+    <div class="busca__bar">
+      <select class="select busca__tipo" data-busca-tipo aria-label="Tipo de obra">${TIPOS_BUSCA.map((o) => html`<option${attrs({ value: o.value })}>${o.label}</option>`)}</select>
+      <input class="input busca__q" type="search" data-busca-q placeholder="Nome da obra" maxlength="100" enterkeyhint="search" aria-label="Nome da obra">
+      <button class="mini-btn busca__go" type="button" data-busca-go>Buscar</button>
+    </div>
+    ${hint ? html`<small class="field__hint">${hint}</small>` : ''}
+    ${extra}
+    <ul class="busca__res" data-busca-res role="list"></ul>
+  </div>`;
+}
+
+/** Prévia + ações (baixar / copiar / compartilhar) + status. Copiar e compartilhar só aparecem se o navegador suportar.
+ *  No celular, a barra [data-dock] mostra uma miniatura quando a prévia sai da tela, e [data-peek] a abre grande. */
 export function Preview({ label }) {
   return html`<div class="tool__preview">
     <div class="tool__stage"><canvas data-canvas role="img" aria-label="${label}"></canvas></div>
@@ -51,7 +71,19 @@ export function Preview({ label }) {
       <button class="btn btn--secondary" type="button" data-share hidden><span>Compartilhar</span></button>
     </div>
     <p class="tool__status" role="status" aria-live="polite" data-status></p>
-  </div>`;
+  </div>
+  <div class="dock" data-dock hidden>
+    <button class="dock__thumb" type="button" data-dock-open aria-label="Ver a prévia em tamanho grande"><canvas data-dock-canvas aria-hidden="true"></canvas></button>
+    <p class="dock__status" data-dock-status aria-hidden="true">Toque na miniatura pra ver maior.</p>
+    <button class="btn btn--primary dock__dl" type="button" data-dock-download><span>Baixar</span>${ICON_DOWNLOAD}</button>
+  </div>
+  <dialog class="peek" data-peek aria-label="Prévia da imagem">
+    <canvas data-peek-canvas role="img" aria-label="${label}"></canvas>
+    <div class="peek__actions">
+      <button class="btn btn--primary" type="button" data-peek-download><span>Baixar PNG</span>${ICON_DOWNLOAD}</button>
+      <button class="btn btn--secondary" type="button" data-peek-close><span>Voltar a editar</span></button>
+    </div>
+  </dialog>`;
 }
 
 export const NoJs = () => html`<p class="tool-nojs">Esse app precisa de JavaScript ligado no navegador.</p>`;

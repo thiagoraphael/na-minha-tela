@@ -22,7 +22,7 @@ const avisos = [];
 // ---------- Configuração (content/site.json; SITE_JSON aponta pra outro arquivo, útil em teste) ----------
 const site = JSON.parse(process.env.SITE_JSON ? await readFile(process.env.SITE_JSON, 'utf8') : await read('content/site.json'));
 const dominio = (site.dominio || '').trim();
-if (!dominio) avisos.push('site.json → "dominio" vazio: o rodapé da imagem sai só com o logo.');
+if (!dominio) avisos.push('site.json → "dominio" vazio: o rodapé da imagem sai "feito com na minha tela", sem o endereço.');
 
 // Pix com valor livre: payload fixo e QR em SVG estático (spec 8). Sem chave, nome e cidade, a faixa e a folha do café não entram.
 let pix = null;
@@ -46,7 +46,7 @@ let css = '';
 for (const f of cssFiles) css += `/* ${f} */\n${await read(f)}\n`;
 
 // JS: configuração + base comum + café + app, no mesmo escopo, dentro de uma IIFE (igual aos apps do meu-site).
-const jsFiles = ['src/shared/shared.js', 'src/app/cafe.js', 'src/app/app.js'];
+const jsFiles = ['src/shared/shared.js', 'src/app/cafe.js', 'src/app/busca.js', 'src/app/app.js'];
 let body = `const CONFIG = ${JSON.stringify({ dominio })};\n`;
 for (const f of jsFiles) body += `\n// ${f}\n${await read(f)}`;
 const js = `(() => {\n'use strict';\n${body}\n})();\n`;
@@ -64,5 +64,5 @@ const semAlt = out.match(/<img(?![^>]*\balt=)[^>]*>/g);
 if (semAlt) throw new Error(`index.html: <img> sem alt → ${semAlt[0]}`);
 await writeFile(join(OUT, 'index.html'), out);
 
-console.log(`ok: dist/index.html · ${assets.css} · ${assets.js}${pix ? ' · Pix ligado' : ''}`);
+console.log(`ok: ${process.env.OUT_DIR ? OUT : "dist"}/index.html · ${assets.css} · ${assets.js}${pix ? ' · Pix ligado' : ''}`);
 avisos.forEach((a) => console.warn(`! ${a}`));

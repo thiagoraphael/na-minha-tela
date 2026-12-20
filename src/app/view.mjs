@@ -2,7 +2,7 @@
 // Portado de meu-site/src/apps/estante/view.mjs. Mudanças: status e campos da spec 6.4
 // (sem rótulo próprio e comentário), tema Noite, alinhamento, sem retângulos da marca.
 import { html } from '../lib/html.mjs';
-import { Seg, Field, Check, Drop, Preview, NoJs, Effects } from '../shared/ui.mjs';
+import { Seg, Field, Check, Drop, Preview, NoJs, Effects, Busca } from '../shared/ui.mjs';
 
 const TEMAS = [
   { value: 'noite', label: 'Noite', swatch: '#0E0F1A' },
@@ -23,11 +23,13 @@ export default function view() {
 
     <div class="field-group" data-panel-group="modo">
       <div class="field-group" data-panel="capa">
+        ${Busca({ name: 'capa', hint: 'Opcional. Preenche título, autor e capa. Pra usar uma edição ou variante, envie a sua capa abaixo.',
+          extra: Check({ label: 'Usar a capa da busca', name: 'busca_capa', checked: true }) })}
         ${Drop({ name: 'capa', title: 'Escolher capa' })}
         ${Field({ label: 'Status', name: 'status', type: 'select', value: 'lendo', options: [
           { value: 'lendo', label: 'Tô lendo' }, { value: 'jogando', label: 'Tô jogando' },
           { value: 'assistindo', label: 'Tô assistindo' }, { value: 'ouvindo', label: 'Tô ouvindo' },
-          { value: 'terminei', label: 'Terminei' }] })}
+          { value: 'terminei', label: 'Terminei' }, { value: 'assisti', label: 'Assisti' }, { value: 'nenhum', label: 'Sem status' }] })}
         ${Field({ label: 'Título', name: 'titulo', placeholder: 'Ex.: Duna', maxlength: 80 })}
         ${Field({ label: 'Autor, estúdio ou criador', name: 'autor', placeholder: 'Ex.: Frank Herbert', maxlength: 60 })}
         ${Field({ label: 'Progresso', name: 'unidade', type: 'select', value: 'paginas', options: [
@@ -41,6 +43,7 @@ export default function view() {
       </div>
 
       <div class="field-group" data-panel="estante" hidden>
+        ${Busca({ name: 'capas', title: 'Buscar capas', hint: 'Opcional. Cada resultado escolhido entra na estante.' })}
         ${Drop({ name: 'capas', title: 'Adicionar capas', hint: 'Até 9. Arraste, solte ou cole várias de uma vez.', multiple: true })}
         <ul class="thumbs" data-thumbs aria-label="Capas da estante"></ul>
         ${Field({ label: 'Título', name: 'e_titulo', placeholder: 'Ex.: Outubro', maxlength: 40 })}
@@ -56,6 +59,7 @@ export default function view() {
           ${Field({ label: 'Quem disse', name: 'q_autor', placeholder: 'Ex.: Paul Atreides', maxlength: 50 })}
           ${Field({ label: 'Obra', name: 'q_obra', placeholder: 'Ex.: Duna', maxlength: 60 })}
         </div>
+        ${Busca({ name: 'q_capa', title: 'Buscar a obra', hint: 'Opcional. Preenche o nome da obra e a capa.' })}
         ${Drop({ name: 'q_capa', title: 'Capa (opcional)', hint: 'Aparece pequena, ao lado do nome da obra.' })}
         <button class="mini-btn" type="button" data-clear-qcapa hidden>Tirar capa</button>
       </div>
@@ -89,8 +93,7 @@ export default function view() {
 
     <fieldset class="field-group">
       <legend>Rodapé</legend>
-      ${Field({ label: 'Seu @ (opcional)', name: 'arroba', placeholder: '@voce', maxlength: 30 })}
-      ${Check({ label: 'Mostrar logo e endereço no rodapé', name: 'assinatura', checked: true })}
+      ${Field({ label: 'Seu @ (opcional)', name: 'arroba', placeholder: '@voce', maxlength: 30, hint: 'Sai no rodapé, ao lado de “feito com naminhatela.com.br”.' })}
     </fieldset>
   </div>
   ${Preview({ label: 'Prévia da imagem' })}
