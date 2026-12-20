@@ -6,6 +6,8 @@
   "name": "na-minha-tela",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
+  // Endereço de teste na-minha-tela.<conta>.workers.dev. Sem isto, o primeiro deploy deixou ele desligado.
+  "workers_dev": true,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
